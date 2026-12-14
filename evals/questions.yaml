@@ -1,0 +1,81 @@
+- id: q001
+  question: Which 5 customers placed the most orders? Break ties by lowest customer key.
+  difficulty: easy
+  gold_sql: |
+    SELECT c_custkey, c_name, COUNT(*) AS num_orders
+    FROM customer
+    JOIN orders ON c_custkey = o_custkey
+    GROUP BY c_custkey, c_name
+    ORDER BY num_orders DESC, c_custkey ASC
+    LIMIT 5
+
+- id: q002
+  question: What is the total revenue by region?
+  difficulty: hard
+  gold_sql: |
+    SELECT r_name, SUM(l_extendedprice * (1 - l_discount)) AS revenue
+    FROM lineitem
+    JOIN orders   ON l_orderkey = o_orderkey
+    JOIN customer ON o_custkey = c_custkey
+    JOIN nation   ON c_nationkey = n_nationkey
+    JOIN region   ON n_regionkey = r_regionkey
+    GROUP BY r_name
+    ORDER BY revenue DESC;
+
+- id: q003
+  question: How many orders were placed in 1995?
+  difficulty: easy
+  gold_sql: |
+    SELECT COUNT(*) AS order_count
+    FROM orders
+    WHERE o_orderdate >= DATE '1995-01-01'
+      AND o_orderdate < DATE '1996-01-01'
+
+- id: q004
+  question: What share of line items were received after their commit date, as a fraction between 0 and 1?
+  difficulty: medium
+  gold_sql: |
+    SELECT AVG(CASE WHEN l_receiptdate > l_commitdate THEN 1.0 ELSE 0.0 END) AS late_share
+    FROM lineitem
+
+- id: q005
+  question: Who is the top customer by revenue in each nation?
+  difficulty: hard
+  gold_sql: |
+    WITH customer_revenue AS (
+        SELECT n.n_name AS nation, c.c_custkey, c.c_name,
+               SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue
+        FROM customer c
+        JOIN nation n   ON c.c_nationkey = n.n_nationkey
+        JOIN orders o   ON o.o_custkey = c.c_custkey
+        JOIN lineitem l ON l.l_orderkey = o.o_orderkey
+        GROUP BY n.n_name, c.c_custkey, c.c_name
+    ),
+    ranked AS (
+        SELECT *, ROW_NUMBER() OVER (PARTITION BY nation ORDER BY revenue DESC) AS rn
+        FROM customer_revenue
+    )
+    SELECT nation, c_custkey, c_name, revenue
+    FROM ranked
+    WHERE rn = 1
+    ORDER BY nation
+
+- id: q006
+  question: How many large orders were there? A large order is one with a total price above $300,000.
+  difficulty: easy
+  gold_sql: |
+    SELECT COUNT(*) AS large_orders
+    FROM orders
+    WHERE o_totalprice > 300000
+
+- id: q007
+  question: Which 5 customers generated the most revenue? Break ties by lowest customer key.
+  difficulty: medium
+  gold_sql: |
+    SELECT c.c_custkey, c.c_name, SUM(l.l_extendedprice * (1 - l.l_discount)) AS revenue
+    FROM customer c
+    JOIN orders o   ON o.o_custkey = c.c_custkey
+    JOIN lineitem l ON l.l_orderkey = o.o_orderkey
+    GROUP BY c.c_custkey, c.c_name
+    ORDER BY revenue DESC, c.c_custkey ASC
+    LIMIT 5
