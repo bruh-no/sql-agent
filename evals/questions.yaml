@@ -79,3 +79,41 @@
     GROUP BY c.c_custkey, c.c_name
     ORDER BY revenue DESC, c.c_custkey ASC
     LIMIT 5
+
+- id: q008
+  question: How many orders have a status of finished?
+  difficulty: medium
+  category: value_lookup
+  gold_sql: |
+    SELECT COUNT(*) AS finished_orders
+    FROM orders
+    WHERE o_orderstatus = 'F'
+
+- id: q009
+  question: How many urgent orders were placed in 1996?
+  difficulty: medium
+  category: value_lookup
+  gold_sql: |
+    SELECT COUNT(*) AS urgent_orders
+    FROM orders
+    WHERE o_orderpriority = '1-URGENT'
+      AND o_orderdate >= DATE '1996-01-01'
+      AND o_orderdate < DATE '1997-01-01'
+
+- id: q010
+  question: How many customers are in the building market segment?
+  difficulty: medium
+  category: value_lookup
+  gold_sql: |
+    SELECT COUNT(*) AS building_customers
+    FROM customer
+    WHERE c_mktsegment = 'BUILDING'
+
+- id: q011
+  question: How many line items were shipped by air, counting every air shipping mode?
+  difficulty: medium
+  category: value_lookup
+  gold_sql: |
+    SELECT COUNT(*) AS air_line_items
+    FROM lineitem
+    WHERE l_shipmode IN ('AIR', 'REG AIR')
