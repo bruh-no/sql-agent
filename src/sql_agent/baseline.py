@@ -14,9 +14,9 @@ def extract_sql(text):
     return match.group(1).strip() if match else text.strip()
 
 
-def baseline_answer(question, con=None):
+def baseline_answer(question, con=None, db = "tpch"):
     """One LLM call: schema + question -> SQL -> run it. No retries."""
-    con = con or connect()
+    con = con or connect(db)
     schema = get_schema_text(con)
 
     user_message = f"Database schema:\n{schema}\n\nQuestion: {question}"

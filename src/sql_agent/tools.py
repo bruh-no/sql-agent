@@ -2,7 +2,12 @@ from sql_agent.db import connect
 
 MAX_ROWS = 20                       # never send more than this many rows back to the model
 
-_con = connect()                    # one read-only connection, shared by all tools
+_con = None                         # set by use_database() before the agent runs
+
+def use_database(db):
+    """Point all the tools at the given database."""
+    global _con
+    _con = connect(db)                  # one read-only connection, shared by all tools
 
 
 def list_tables():

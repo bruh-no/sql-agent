@@ -11,10 +11,13 @@ from sql_agent.db import PROJECT_ROOT, connect
 QUESTIONS_PATH = PROJECT_ROOT / "evals" / "questions.yaml"
 
 
-def load_questions(path=QUESTIONS_PATH):
-    """Read the evaluation questions from the YAML file into a list of dicts."""
-    with open(path) as f:
-        return yaml.safe_load(f)
+def load_questions(folder=PROJECT_ROOT / "evals"):
+    """Read the evaluation questions from every .yaml file in evals/."""
+    questions = []
+    for path in sorted(folder.glob("*.yaml")):
+        with open(path) as f:
+            questions += yaml.safe_load(f)
+    return questions
 
 
 def _norm_value(v, sig=6):
@@ -70,14 +73,19 @@ def run_sql(con, sql):
 def evaluate(questions=None):
     """Run the baseline and the agent on every question and score them against the gold SQL."""
     questions = questions or load_questions()
-    con = connect()
+    connections = {}                                  # one connection per database, opened when first needed
     rows = []
     for q in questions:
+        db = q.get("db", "tpch")
+        if db not in connections:
+            connections[db] = connect(db)
+        con = connections[db]
         gold = con.sql(q["gold_sql"]).df()
         b = baseline_answer(q["question"], con)
-        a = run_agent(q["question"])
+        a = run_agent(q["question"], db=db)
         rows.append({
             "id": q["id"],
+            "db": db,
             "category": q.get("category"),
             "difficulty": q.get("difficulty"),
             "baseline_correct": results_match(b["result"], gold),

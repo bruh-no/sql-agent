@@ -5,11 +5,14 @@ import duckdb
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = PROJECT_ROOT / "data" / "tpch.duckdb"
 
+DATABASES = {
+    "tpch": PROJECT_ROOT / "data" / "tpch.duckdb",
+    "kettlebrook": PROJECT_ROOT / "data" / "kettlebrook.duckdb",
+}
 
-def connect(path=DB_PATH):
-    """Open the database read-only, so model-written SQL can never change or delete data."""
-    return duckdb.connect(str(path), read_only=True)
-
+def connect(db="tpch"):
+    """Open a database by name, read-only."""
+    return duckdb.connect(str(DATABASES[db]), read_only=True)
 
 def get_schema_text(con):
     """Describe every table as one line: table(col TYPE, col TYPE, ...)."""

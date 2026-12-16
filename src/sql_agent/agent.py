@@ -1,6 +1,6 @@
 from sql_agent.baseline import extract_sql
 from sql_agent.llm import call_llm, get_text
-from sql_agent.tools import TOOL_DEFINITIONS, TOOL_FUNCTIONS
+from sql_agent.tools import TOOL_DEFINITIONS, TOOL_FUNCTIONS, use_database
 
 AGENT_PROMPT = """You are an expert data analyst answering questions about a DuckDB database.
 Use the tools to find the relevant tables and columns, then write a query and test it with run_query.
@@ -9,8 +9,9 @@ When you are confident, give your final answer: the final SQL in a ```sql code b
 then one sentence stating the answer."""
 
 
-def run_agent(question, max_steps=10):
+def run_agent(question, db = "tpch", max_steps=10):
     """Let the model use tools in a loop until it gives a final answer (or runs out of steps)."""
+    use_database(db)
     messages = [{"role": "user", "content": f"Question: {question}"}]
     trace = []                                   # a record of every tool call, for debugging
 

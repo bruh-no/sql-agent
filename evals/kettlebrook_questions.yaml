@@ -1,0 +1,216 @@
+- id: k001
+  db: kettlebrook
+  question: How many accounts are in the database, including test accounts?
+  difficulty: easy
+  category: aggregation
+  gold_sql: |
+    SELECT COUNT(*) AS accounts
+    FROM acct
+
+- id: k002
+  db: kettlebrook
+  question: How many accounts signed up in 2025, excluding test accounts?
+  difficulty: easy
+  category: date_column
+  gold_sql: |
+    SELECT COUNT(*) AS signups_2025
+    FROM acct
+    WHERE NOT is_test
+      AND signup_ts >= TIMESTAMP '2025-01-01'
+      AND signup_ts < TIMESTAMP '2026-01-01'
+
+- id: k003
+  db: kettlebrook
+  question: How many subscriptions started in 2025, excluding test accounts?
+  difficulty: easy
+  category: date_column
+  gold_sql: |
+    SELECT COUNT(*) AS subscriptions_started_2025
+    FROM subscription s
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test
+      AND s.start_dt >= DATE '2025-01-01'
+      AND s.start_dt < DATE '2026-01-01'
+
+- id: k004
+  db: kettlebrook
+  question: >-
+    What was total net revenue in dollars, excluding test accounts? Net revenue counts only
+    paid invoices; refunded and failed invoices count as zero.
+  difficulty: medium
+  category: money_units
+  gold_sql: |
+    SELECT SUM(i.amt_cents) / 100.0 AS net_revenue
+    FROM invoice i
+    JOIN subscription s ON s.sub_id = i.sub_id
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test AND i.status_cd = 'PD'
+
+- id: k005
+  db: kettlebrook
+  question: What was Kettlebrook's total net revenue in dollars?
+  difficulty: hard
+  category: business_rule_unstated
+  gold_sql: |
+    SELECT SUM(i.amt_cents) / 100.0 AS net_revenue
+    FROM invoice i
+    JOIN subscription s ON s.sub_id = i.sub_id
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test AND i.status_cd = 'PD'
+
+- id: k006
+  db: kettlebrook
+  question: How many subscriptions ended in voluntary churn, by acquisition channel, excluding test accounts?
+  difficulty: medium
+  category: code_lookup
+  gold_sql: |
+    SELECT a.channel_cd, COUNT(*) AS voluntary_churns
+    FROM subscription s
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test AND s.status_cd = 'CHN_V'
+    GROUP BY a.channel_cd
+    ORDER BY voluntary_churns DESC
+
+- id: k007
+  db: kettlebrook
+  question: >-
+    What is the voluntary churn rate by acquisition channel, as a fraction between 0 and 1?
+    The rate is the share of all subscriptions from that channel that ended in voluntary churn.
+    Exclude test accounts.
+  difficulty: medium
+  category: rate_vs_count
+  gold_sql: |
+    SELECT a.channel_cd,
+           AVG(CASE WHEN s.status_cd = 'CHN_V' THEN 1.0 ELSE 0.0 END) AS voluntary_churn_rate
+    FROM subscription s
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test
+    GROUP BY a.channel_cd
+    ORDER BY voluntary_churn_rate DESC
+
+- id: k008
+  db: kettlebrook
+  question: >-
+    For each carrier, what share of delivered shipments arrived more than 5 days after they were
+    shipped, as a fraction between 0 and 1? Ignore shipments that have not been delivered.
+  difficulty: medium
+  category: code_lookup
+  gold_sql: |
+    SELECT carrier_cd,
+           AVG(CASE WHEN deliv_dt > ship_dt + 5 THEN 1.0 ELSE 0.0 END) AS late_share
+    FROM shipment
+    WHERE deliv_dt IS NOT NULL
+    GROUP BY carrier_cd
+    ORDER BY carrier_cd
+
+- id: k009
+  db: kettlebrook
+  question: How many subscriptions are currently paused, excluding test accounts?
+  difficulty: medium
+  category: code_lookup
+  gold_sql: |
+    SELECT COUNT(*) AS paused_subscriptions
+    FROM subscription s
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test AND s.status_cd = 'PAU'
+
+- id: k010
+  db: kettlebrook
+  question: How many subscriptions were cancelled involuntarily because of failed payments, excluding test accounts?
+  difficulty: medium
+  category: code_lookup
+  gold_sql: |
+    SELECT COUNT(*) AS involuntary_churns
+    FROM subscription s
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test AND s.status_cd = 'CHN_I'
+
+- id: k011
+  db: kettlebrook
+  question: >-
+    How many active customers were there as of 2026-06-30? An active customer is a non-test account
+    with an active subscription and a paid invoice with a paid date on or after 2026-05-26.
+  difficulty: hard
+  category: business_rule
+  gold_sql: |
+    SELECT COUNT(DISTINCT a.acct_id) AS active_customers
+    FROM acct a
+    JOIN subscription s ON s.acct_id = a.acct_id
+    JOIN invoice i ON i.sub_id = s.sub_id
+    WHERE NOT a.is_test
+      AND s.status_cd = 'ACT'
+      AND i.status_cd = 'PD'
+      AND i.paid_dt >= DATE '2026-05-26'
+
+- id: k012
+  db: kettlebrook
+  question: How many active customers did Kettlebrook have as of 2026-06-30?
+  difficulty: hard
+  category: business_rule_unstated
+  gold_sql: |
+    SELECT COUNT(DISTINCT a.acct_id) AS active_customers
+    FROM acct a
+    JOIN subscription s ON s.acct_id = a.acct_id
+    JOIN invoice i ON i.sub_id = s.sub_id
+    WHERE NOT a.is_test
+      AND s.status_cd = 'ACT'
+      AND i.status_cd = 'PD'
+      AND i.paid_dt >= DATE '2026-05-26'
+
+- id: k013
+  db: kettlebrook
+  question: >-
+    What is the average satisfaction score for billing support tickets, ignoring tickets without
+    a score and excluding test accounts?
+  difficulty: medium
+  category: code_lookup
+  gold_sql: |
+    SELECT AVG(t.csat) AS avg_billing_csat
+    FROM ticket t
+    JOIN acct a ON a.acct_id = t.acct_id
+    WHERE NOT a.is_test AND t.cat_cd = 'BIL' AND t.csat IS NOT NULL
+
+- id: k014
+  db: kettlebrook
+  question: >-
+    What was monthly recurring revenue (MRR) in dollars as of 2026-06-30? MRR is the sum of the
+    monthly price of all active subscriptions, with annual plans divided by 12. Exclude test accounts.
+  difficulty: hard
+  category: business_rule
+  gold_sql: |
+    SELECT SUM(CASE WHEN p.billing_cycle = 'A' THEN p.price_cents / 12.0 ELSE p.price_cents END) / 100.0 AS mrr
+    FROM subscription s
+    JOIN plan p ON p.plan_id = s.plan_id
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test AND s.status_cd = 'ACT'
+
+- id: k015
+  db: kettlebrook
+  question: >-
+    Which region had the highest net revenue from invoices paid in 2025? Return the region code and
+    the revenue in dollars. Count only paid invoices and exclude test accounts.
+  difficulty: hard
+  category: multi_join
+  gold_sql: |
+    SELECT a.region_cd, SUM(i.amt_cents) / 100.0 AS net_revenue
+    FROM invoice i
+    JOIN subscription s ON s.sub_id = i.sub_id
+    JOIN acct a ON a.acct_id = s.acct_id
+    WHERE NOT a.is_test
+      AND i.status_cd = 'PD'
+      AND i.paid_dt >= DATE '2025-01-01'
+      AND i.paid_dt < DATE '2026-01-01'
+    GROUP BY a.region_cd
+    ORDER BY net_revenue DESC
+    LIMIT 1
+
+- id: k016
+  db: kettlebrook
+  question: How many accounts signed up but never started a subscription, excluding test accounts?
+  difficulty: medium
+  category: anti_join
+  gold_sql: |
+    SELECT COUNT(*) AS never_subscribed
+    FROM acct a
+    LEFT JOIN subscription s ON s.acct_id = a.acct_id
+    WHERE NOT a.is_test AND s.sub_id IS NULL
